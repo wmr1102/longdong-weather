@@ -6,6 +6,7 @@ import { getClothingAdvice } from "../lib/clothing";
 import { ClientMapWrapper } from "../components/ClientMapWrapper";
 import { WeeklyForecast } from "../components/WeeklyForecast";
 import { HourlyStrip } from "../components/HourlyStrip";
+import { SearchBar } from "../components/SearchBar"; // 搜索框引入
 
 export default async function Home(props: any) {
   const searchParams = await props.searchParams;
@@ -25,11 +26,16 @@ export default async function Home(props: any) {
   return (
     <main style={{ minHeight: "100vh", backgroundColor: "#f5f5f4", paddingBottom: "48px", fontFamily: "sans-serif" }}>
       <div style={{ maxWidth: "768px", margin: "0 auto", padding: "32px 16px 0" }}>
-        <header style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "24px", borderBottom: "1px solid #e5e5e5", paddingBottom: "16px" }}>
+        
+        {/* 头部包含标题和搜索框 */}
+        <header style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "24px", borderBottom: "1px solid #e5e5e5", paddingBottom: "16px", flexWrap: "wrap", gap: "16px" }}>
           <div>
             <h1 style={{ fontSize: "24px", fontWeight: "bold", color: "#292524", margin: 0 }}>甘肃水情与天气</h1>
             <p style={{ fontSize: "12px", color: "#78716c", marginTop: "4px" }}>全省农业气象决策台</p >
           </div>
+          
+          <SearchBar />
+          
         </header>
 
         <Suspense fallback={<div style={{ padding: "32px", textAlign: "center", color: "#a8a29e" }}>正在加载数据…</div>}>
@@ -65,13 +71,11 @@ async function Dashboard({ loc }: { loc: any }) {
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: "16px" }}>
-      {/* 区域卡片 */}
       <div style={{ backgroundColor: "#292524", color: "white", padding: "16px", borderRadius: "24px" }}>
         <h2 style={{ fontSize: "18px", fontWeight: "bold", margin: 0 }}>{loc.name}</h2>
         <p style={{ color: "#d6d3d1", fontSize: "12px", marginTop: "4px" }}>经度: {loc.lon.toFixed(2)} | 纬度: {loc.lat.toFixed(2)}</p >
       </div>
 
-      {/* 实时天气卡片 */}
       <div style={{ backgroundColor: "white", padding: "24px", borderRadius: "24px", boxShadow: "0 1px 2px rgba(0,0,0,0.05)" }}>
         <div style={{ display: "flex", justifyContent: "space-between" }}>
           <div>
@@ -85,7 +89,6 @@ async function Dashboard({ loc }: { loc: any }) {
         </div>
       </div>
 
-      {/* 穿衣推荐卡片 */}
       <div style={{ backgroundColor: "#e0e7ff", padding: "20px", borderRadius: "24px", display: "flex", gap: "16px", alignItems: "center" }}>
         <div style={{ fontSize: "24px", backgroundColor: "white", width: "56px", height: "56px", display: "flex", alignItems: "center", justifyContent: "center", borderRadius: "16px" }}>{clothing.icon}</div>
         <div>
@@ -94,22 +97,17 @@ async function Dashboard({ loc }: { loc: any }) {
         </div>
       </div>
 
-      {/* 土壤墒情卡片 */}
       <div style={{ backgroundColor: "white", padding: "20px", borderRadius: "24px" }}>
         <h2 style={{ fontSize: "14px", color: "#a8a29e", margin: 0 }}>土壤含水量 · 0–30cm</h2>
         <p style={{ fontSize: "32px", fontWeight: "bold", color: "#292524", margin: "8px 0" }}>{soilPercent}%</p >
         <p style={{ fontSize: "12px", color: "#78716c", margin: 0 }}>{verdict.hint}</p >
       </div>
 
-      {/* 地图容器（带强制高度） */}
       <div style={{ height: "500px", width: "100%", borderRadius: "24px", overflow: "hidden" }}>
         <ClientMapWrapper precipData={precipData} />
       </div>
 
-      {/* 7天预报 */}
       <WeeklyForecast daily={d} />
-
-      {/* 24小时趋势 */}
       <HourlyStrip hours={h.time.slice(nowIdx, nowIdx + 24)} temps={h.temperature_2m.slice(nowIdx, nowIdx + 24)} precipitation={h.precipitation.slice(nowIdx, nowIdx + 24)} />
     </div>
   );
