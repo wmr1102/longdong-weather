@@ -23,7 +23,6 @@ export function PrecipMap({
   data: PrecipData[];
   onRegionClick?: (region: MapClickEvent) => void;
 }) {
-  // 双保险状态：确保只在浏览器客户端挂载后，且地图下载完成才渲染
   const [mounted, setMounted] = useState(false);
   const [mapLoaded, setMapLoaded] = useState(false);
 
@@ -36,17 +35,15 @@ export function PrecipMap({
 
     const loadGansuMap = async () => {
       try {
-        // 1. 先获取甘肃省的市级数据（包含所有市的行政区划代码）
-        const provinceRes = await fetch("https://geo.datav.aliyun.com/areas_v3/bound/620000_full.json");
+        // 换成国内极其稳定的 geojson.cn 接口
+        const provinceRes = await fetch("https://geojson.cn/api/data/620000_full.json");
         const provinceData = await provinceRes.json();
         
-        // 提取 14 个市州的 adcode
         const cityCodes = provinceData.features.map((f: any) => f.properties.adcode);
         
-        // 2. 并发请求所有市下辖的区县数据，使用 allSettled 防止某个市失败导致全盘崩溃
         const cityResponses = await Promise.allSettled(
           cityCodes.map((code: string) => 
-            fetch(`https://geo.datav.aliyun.com/areas_v3/bound/${code}_full.json`).then(r => r.json())
+            fetch(`https://geojson.cn/api/data/${code}_full.json`).then(r => r.json())
           )
         );
 
@@ -59,7 +56,6 @@ export function PrecipMap({
 
         if (allFeatures.length === 0) throw new Error("未能加载任何区县数据");
 
-        // 3. 合并成一张超级大地图并注册
         const gansuGeo = {
           type: "FeatureCollection",
           features: allFeatures,
@@ -75,17 +71,16 @@ export function PrecipMap({
     loadGansuMap();
   }, [mounted]);
 
-  // 如果还没挂载到浏览器，或者地图数据还没拉取完，显示加载动画
   if (!mounted || !mapLoaded) {
     return (
-      <div className="rounded-3xl bg-[#050B14] h-[600px] flex flex-col items-center justify-center text-slate-400 gap-4">
-        <div className="w-8 h-8 border-4 border-sky-500 border-t-transparent rounded-full animate-spin"></div>
-        <p>正在加载甘肃全省 86 个区县的高精度地图...</p >
+      <div style={{ height: "600px", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", color: "#94a3b8", backgroundColor: "#050B14", borderRadius: "24px" }}>
+        <div style={{ width: "32px", height: "32px", border: "4px solid #0ea5e9", borderTopColor: "transparent", borderRadius: "50%", animation: "spin 1s linear infinite" }}></div>
+        <p style={{ marginTop: "16px" }}>正在加载甘肃全省地图...</p >
+        <style>{`@keyframes spin { 100% { transform: rotate(360deg); } }`}</style>
       </div>
     );
   }
 
-  // 演示模式：给地图随机生成一些雨量，让你看到深浅变化
   const mapData = data.map((d) => {
     let echartName = "";
     if (d.id === "xifeng") echartName = "西峰区";
@@ -176,13 +171,13 @@ export function PrecipMap({
   };
 
   return (
-    <div className="rounded-3xl bg-[#050B14] shadow-2xl ring-1 ring-slate-800 relative h-[600px] overflow-hidden">
-      <div className="absolute top-6 left-6 z-20 pointer-events-none">
-        <h2 className="text-lg font-bold text-white tracking-widest flex items-center gap-2">
-          <span className="w-3 h-3 rounded-full bg-sky-500 animate-pulse"></span>
+    <div style={{ borderRadius: "24px", backgroundColor: "#050B14", boxShadow: "0 4px 6px -1px rgba(0, 0, 0, 0.1)", position: "relative", height: "600px", overflow: "hidden" }}>
+      <div style={{ position: "absolute", top: "24px", left: "24px", zIndex: 20, pointerEvents: "none" }}>
+        <h2 style={{ fontSize: "18px", fontWeight: "bold", color: "white", display: "flex", alignItems: "center", gap: "8px", margin: 0 }}>
+          <span style={{ width: "12px", height: "12px", borderRadius: "50%", backgroundColor: "#0ea5e9", animation: "pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite" }}></span>
           甘肃全省降水实况图
         </h2>
-        <p className="text-xs text-slate-400 mt-1">点击地图上的任意区县，查看实时水情</p >
+        <p style={{ fontSize: "12px", color: "#94a3b8", marginTop: "4px" }}>点击地图上的任意区县，查看实时水情</p >
       </div>
       
       <ReactECharts
